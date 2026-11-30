@@ -68,7 +68,7 @@
     },
     {
       "path": "app/manual-run-panel.tsx",
-      "sha256": "26a7109eb0d24a812ae3461dd23b3a5c877b6be78e0fa0d32802da0ccdaa3e41"
+      "sha256": "6375500a7d12d8ceb7cc1d75e9f591bb0b8e4b6b50b33f1566fbcb79da25581f"
     },
     {
       "path": "app/manual-run.css",
@@ -84,15 +84,15 @@
     },
     {
       "path": "app/mcp/route.ts",
-      "sha256": "3febc050a078522b087da036243796af73f9978d915ea5f8bd3d91970f88d69c"
+      "sha256": "917b6fcab21cc5192806df7155b155a2d45b1bb5795ffe70cf9876bab7515e01"
     },
     {
       "path": "app/page.tsx",
-      "sha256": "86a53d7208d0355ed01be59acb7ead95569045a85010b08494829c3cc00199ad"
+      "sha256": "fa88e7f99307f5b768d9907280cc7d2bcdc555ce69792c672244410da15e56b1"
     },
     {
       "path": "app/radar.tsx",
-      "sha256": "380e6e5a06bd00c9942a61a2286f8d7737d071497151ff09c7445e450df8340c"
+      "sha256": "652287c05c30c1cc1807c4ac0452578dd0df8c9d8a42f961f6b6e9f92e3475aa"
     },
     {
       "path": "build/connector-preview-plugin.mjs",
@@ -496,7 +496,7 @@
     },
     {
       "path": "lib/operations.ts",
-      "sha256": "822698b83d7eaa078ae32e3442244bb8d43d0fd83bc99e49f5f3429dcb57f2df"
+      "sha256": "e431086439d1eeeb9889989cc19fce6cd79cc39c6e45e90ee871b03bfba94083"
     },
     {
       "path": "lib/seed.ts",
@@ -508,7 +508,7 @@
     },
     {
       "path": "lib/types.ts",
-      "sha256": "70d9ed650093406da1965151f2ea27b007492bc52eb2f69412a73b56dcfe5c0a"
+      "sha256": "ad28fa210fc5d279ff04b99ccb17508aa9213c4b912b0063c22ee373bb583986"
     },
     {
       "path": "lib/utils.ts",
@@ -516,11 +516,11 @@
     },
     {
       "path": "lib/validation.ts",
-      "sha256": "365b077f574d5b8d5423d13b03e45905aac3b9930261c9942bfe3396639099ca"
+      "sha256": "a117e37b9e19e66702b29908ea3e37608afbb2cddcceae487df25bc6ce430329"
     },
     {
       "path": "next-env.d.ts",
-      "sha256": "539b8eff936dcf0cb92eeecd475bfe28b068121f71631abd0a614b9c7707d6e4"
+      "sha256": "217ce9348b523c3e6954fb50bb93364b58781d86742c995f3a5b03ba88b9ba72"
     },
     {
       "path": "next.config.ts",
@@ -616,7 +616,7 @@
     },
     {
       "path": "tests/domain.test.ts",
-      "sha256": "2e6b80284e8e2600737f083450838d757f171f64a3ff56bc1fc953be6c33b604"
+      "sha256": "e819572bc3b7e8fb4f2903706870571a4da6d1c57a4f027465d8d22500f85525"
     },
     {
       "path": "tests/duplicates.test.ts",
@@ -628,7 +628,7 @@
     },
     {
       "path": "tests/manual.test.ts",
-      "sha256": "6703d4e576f86b8c37fab972857e289a0879d48b7329274c0c8ca05e2b253e73"
+      "sha256": "4769729db6e8cf2d35d45fdd6c16b98ae52e455d6dcc4073d2377a53341abab6"
     },
     {
       "path": "tests/market.test.ts",
@@ -654,5 +654,6 @@
       "path": "vite.config.ts",
       "sha256": "6f6d890794fbe23f3e35cceb327f49d5977432a5aaf715e040a6408932da395b"
     }
-  ]
+  ],
+  "hashBasis": "SHA-256 of the Git blob contents; excludes this manifest itself"
 }
