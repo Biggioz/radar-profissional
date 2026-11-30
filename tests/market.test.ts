@@ -1,0 +1,34 @@
+import {test} from 'node:test';
+import assert from 'node:assert/strict';
+import {seedState} from '../lib/seed';
+import {evaluate} from '../lib/domain';
+import {marketAvailability,marketCsv,marketDashboard,marketViewRows} from '../lib/market';
+import {operation} from '../lib/operations';
+import type {Job,RadarState} from '../lib/types';
+
+const now=new Date('2026-10-20T21:00:00Z');
+const filters={days:7,platform:'all',model:'all',area:'all',threshold:80};
+function job(id:string,overrides:Partial<Job>={}):Job{return {id,company:'Empresa '+id,title:'Analista de Operações',url:'https://example.com/jobs/'+id,platform:'Gupy',publishedAt:'2026-10-20T15:00:00Z',collectedAt:'2026-10-20T18:00:00Z',group:'now',area:'Operações',seniority:'Júnior',sector:null,city:'São Paulo',contract:'CLT',model:'remote',onsiteDays:0,salary:null,benefits:'Não informados',hours:'Não informada',requirementsReviewed:true,requirements:[{skill:'Excel',category:'hard',mandatory:true,status:'met',level:'Básico',evidence:'Experiência documentada',source:'https://example.com/jobs/'+id}],growth:60,...overrides};}
+function state(jobs:Job[]):RadarState{const s=seedState();s.jobs=jobs;s.applications=[];s.audit=[];s.rules.unknownSalary='allow';return s;}
+
+test('amostra vazia não vira 0% nem estimativa de mercado',()=>{const result=marketDashboard(state([]),filters,now);assert.equal(result.percent,null);assert.equal(result.average,null);assert.equal(result.total,0);assert.equal(result.open,0);assert.equal(result.series.length,7);assert.ok(result.series.every(d=>!d.observed));});
+
+test('todo o período inclui a coleta de ontem mesmo com menos de 24 horas decorridas',()=>{const s=state([job('yesterday',{collectedAt:'2026-10-19T22:00:00Z'})]);const stats=marketDashboard(s,{...filters,days:0},now);assert.equal(stats.startDate,'2026-10-19');assert.equal(stats.total,1);});
+
+test('todo o período preserva registros antigos mesmo limitando o gráfico a 365 dias',()=>{const s=state([job('older',{collectedAt:'2025-01-01T12:00:00Z'})]);const stats=marketDashboard(s,{...filters,days:0},now);assert.equal(stats.total,1);assert.equal(stats.series.length,365);});
+
+test('denominador inclui não analisadas, deduplica plataformas e exclui histórico',()=>{const a=job('a'),dup={...a,id:'duplicate',platform:'LinkedIn',url:'https://linkedin.com/jobs/view/123'};const unscored=job('b',{requirementsReviewed:false,requirements:[],historicalMatch:99});const uncertain=job('c');uncertain.requirements.push({...uncertain.requirements[0],skill:'SQL',status:'unknown'});const s=state([a,dup,unscored,uncertain,job('old',{archived:true})]);const stats=marketDashboard(s,filters,now);assert.equal(stats.total,3);assert.equal(stats.matched,1);assert.ok(Math.abs(stats.percent!-100/3)<1e-9);assert.equal(stats.duplicates,1);assert.equal(stats.unscored,1);assert.equal(stats.possible,1);assert.equal(stats.ready,0);assert.equal(stats.platforms.find(p=>p.name==='LinkedIn')!.matched,1);assert.equal(marketDashboard(s,{...filters,platform:'LinkedIn'},now).total,1);});
+
+test('recebimento real comprova abertura naquele momento; candidatura enviada não vira nova elegível',()=>{const s=state([job('a'),job('b'),job('c')]);s.applications=[{id:'1',jobId:'a',status:'confirmed',confirmedAt:'2026-10-20T18:00:00Z',proof:'https://example.com/receipt'},{id:'2',jobId:'b',status:'confirmed',confirmedAt:'2026-10-20T18:00:00Z',historical:true,proof:'https://example.com/imported'}];s.jobs[2].availability={status:'open',checkedAt:'2026-10-20T17:00:00Z',source:s.jobs[2].url};const stats=marketDashboard(s,filters,now);assert.equal(stats.open,2);assert.equal(stats.openMatched,2);assert.equal(stats.ready,1);assert.equal(stats.applied,2);assert.equal(marketViewRows(stats.rows,'ready')[0].job.id,'c');});
+
+test('checagem antiga e futura pedem conferência; encerramento explícito prevalece',()=>{const a=job('a',{availability:{status:'open',checkedAt:'2026-10-12T18:00:00Z',source:'https://example.com/a'}});assert.equal(marketAvailability([a],[],now).status,'unknown');assert.equal(marketAvailability([a],[],now).stale,true);a.availability!.checkedAt='2026-10-21T18:00:00Z';assert.equal(marketAvailability([a],[],now).status,'unknown');a.availability={status:'closed',checkedAt:'2026-10-20T20:00:00Z',source:a.url};assert.equal(marketAvailability([a],[{id:'receipt',jobId:a.id,status:'confirmed',confirmedAt:'2026-10-20T18:00:00Z',proof:a.url}],now).status,'closed');assert.ok(evaluate(a,state([]).rules,'send',now).errors.includes('Anúncio encerrado'));});
+
+test('publicação original e descoberta são séries diferentes; dias sem coleta não viram zero na média',()=>{const s=state([job('a',{publishedAt:'2026-10-20T01:00:00Z',firstSeenAt:'2026-10-19T21:00:00Z'}),job('b',{publishedAt:'2026-10-20T18:00:00Z'}),job('old',{publishedAt:'2026-10-01T12:00:00Z'})]);const stats=marketDashboard(s,filters,now);assert.equal(stats.newToday,1);assert.equal(stats.discoveredToday,2);assert.equal(stats.series.find(d=>d.date==='2026-10-19')!.published,1);assert.equal(stats.observedDays,2);assert.equal(stats.average,1);assert.equal(stats.series.find(d=>d.date==='2026-10-18')!.observed,false);});
+
+test('dia com coleta e sem novas publicações entra como zero observado',()=>{const s=state([job('old',{publishedAt:'2026-10-01T12:00:00Z',collectedAt:'2026-10-19T12:00:00Z'}),job('a')]);const stats=marketDashboard(s,filters,now);assert.equal(stats.observedDays,2);assert.equal(stats.average,0.5);});
+
+test('filtros visuais não alteram regras, pausas ou agendamento; exportação mantém a amostra e neutraliza fórmulas',()=>{const s=state([job('a',{company:'=HYPERLINK("x")'}),job('b',{model:'onsite'})]);const previous=JSON.stringify(s);const stats=marketDashboard(s,{...filters,model:'remote',threshold:95},now);assert.equal(stats.total,1);assert.equal(JSON.stringify(s),previous);assert.ok(marketCsv(stats).includes("'=HYPERLINK"));});
+
+test('primeira coleta é preservada quando o agente revisita uma vaga',async()=>{const s=state([job('a',{collectedAt:'2026-10-19T12:00:00Z'})]);const {runId}=await operation(s,'claim_run',{},true);await operation(s,'upsert_jobs',{runId,jobs:[job('a',{collectedAt:'2026-10-20T12:00:00Z'})]},true);assert.equal(s.jobs[0].firstSeenAt,'2026-10-19T12:00:00Z');await operation(s,'upsert_jobs',{runId,jobs:[job('a',{collectedAt:'2026-10-21T12:00:00Z',firstSeenAt:'2026-10-21T12:00:00Z'})]},true);assert.equal(s.jobs[0].firstSeenAt,'2026-10-19T12:00:00Z');assert.equal(s.jobs[0].collectedAt,'2026-10-21T12:00:00Z');});
+
+test('marcar encerrada é registro manual e bloqueia fila; confirmar abertura volta a habilitar a avaliação',async()=>{const s=state([job('a')]);await operation(s,'job_availability',{id:'a',status:'closed'});assert.equal(s.jobs[0].availability!.method,'manual');assert.equal(marketDashboard(s,filters,now).closed,1);await operation(s,'job_availability',{id:'a',status:'unknown'});assert.equal(s.jobs[0].availability!.status,'unknown');});
